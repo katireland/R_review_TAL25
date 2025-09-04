@@ -1,0 +1,146 @@
+---
+title: "TAL_R_review"
+output: html_document
+date: "2025-08-29"
+author: "Katherine A Ireland"
+---
+```{r setup, include=FALSE}
+#install.packages(c("tidyverse", "tidytuesdayR"))
+library(tidyverse)
+#library(tidytuesdayR)
+
+library(readr)
+sw<- read.csv("https://raw.githubusercontent.com/katireland/ggplot_tal25/refs/heads/main/starwars_characters.csv")
+coffee <- readr::read_csv("https://raw.githubusercontent.com/katireland/R_review_TAL25/refs/heads/main/synthetic_coffee_subscription_small.csv")
+glimpse(coffee)
+
+
+#coffee  <- read.csv("~/Desktop/synthetic_coffee_subscription_small.csv")
+names(coffee) 
+glimpse(coffee)
+
+# Inspect structures directly inside `coffee`
+str(coffee$cohort)
+
+```
+    
+### Basic summary info with Base R syntax
+- MRR = Monthly Recurring Revenue
+```{r}
+# Basic summaries
+summary(coffee$mrr)           # min, 1st quartile, median, mean, 3rd quartile, max
+mean(coffee$mrr)              # average monthly revenue
+sd(coffee$mrr)                # standard deviation
+var(coffee$mrr)               # variance
+min(coffee$mrr); max(coffee$mrr)
+
+# Frequency counts
+table(coffee$plan)            # counts of each subscription plan
+prop.table(table(coffee$plan))# proportions by plan
+
+table(coffee$channel)         # counts by channel
+prop.table(table(coffee$channel))
+
+# Cross-tabulation (two-way table)
+table(coffee$segment, coffee$plan)
+
+# By group: average revenue by plan
+tapply(coffee$mrr, coffee$plan, mean)
+
+# By group: average revenue by segment
+tapply(coffee$mrr, coffee$segment, mean)
+
+# Correlation between month (numeric) and mrr
+cor(as.numeric(as.factor(coffee$month)), coffee$mrr)
+```
+
+
+
+
+
+## 🔎 Core dplyr Verbs
+### 1. `filter()` → Keep only certain rows
+**What it does:**  
+Think of `filter()` as a row *sieve*. You provide a condition, and only rows that meet the condition stay in the dataset.  
+
+**Example:** Get a specific row value. 
+```{r}
+library(tidyverse)
+# All promo-month rows
+coffee %>% filter(promo == "Promo10")
+
+# Premium customers only
+premium<- coffee %>% filter(plan == "Premium")
+```
+     
+### 2. `select()` → Choose specific columns
+**What it does:**  
+Imagine a spreadsheet with many columns. `select()` lets you pick just the variables you care about (and reorder them if you want).  
+
+**Example:** Keep only three columns.
+```{r}
+# Focus on a few columns
+coffee %>% select(customer_id, month, plan, mrr)
+
+# Reorder to put mrr first
+coffee %>% select(mrr, everything())
+```
+    
+### 3. `arrange()` → Reorder rows
+**What it does:**  
+Think of `arrange()` as sorting your table. By default it sorts ascending (smallest → largest), but you can use `desc()` for descending order.  
+
+**Example:**
+```{r}# Highest MRR first
+coffee %>% arrange(desc(mrr))
+
+# Sort by plan, then MRR (desc)
+coffee %>% arrange(plan, desc(mrr))
+```
+   
+### 4. `mutate` create new columns
+- mutate() adds new variables (columns) or transforms existing ones
+- You can base the new variable on any calculation, combination, or condition from existing columns.
+```{r}
+# Annualized revenue 
+coffee %>%
+  mutate(yearly_revenue = mrr * 12)
+#note: where does this put our new variable column in the coffee dataframe?
+
+#how does adding select() into the pipeline adjust it?
+coffee %>%
+  mutate(yearly_revenue = mrr * 12) %>%
+  select(customer_id, month, plan, mrr, yearly_revenue)
+
+
+
+```
+
+   
+  ### 5. `group_by()` + `summarise()` — aggregate 
+```{r}
+# Revenue by plan
+coffee %>%
+  group_by(plan) %>%
+  summarise(customers = n_distinct(customer_id),
+            MRR = sum(mrr), .groups = "drop")
+
+# Monthly KPIs
+monthly_kpis <- coffee %>%
+  group_by(month) %>%
+  summarise(MAC = n_distinct(customer_id),
+            MRR = sum(mrr), .groups = "drop")
+monthly_kpis
+```
+
+### plotting time (starwars data here)
+```{r}
+ggplot(sw, aes(species)) +
+  geom_bar(fill = "steelblue") 
+ggplot(sw, aes(x=species, fill= species)) +
+  geom_bar() 
+```
+
+
+Recommended Resources
+- [R for Data Science (R4DS), Chapter on Data Visualization](https://r4ds.had.co.nz/data-visualisation.html)
